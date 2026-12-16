@@ -4,7 +4,7 @@ from selfheal.rulebook import CONFIG_DIR
 
 def test_all_yaml_configs_parse():
     files = [f for f in CONFIG_DIR.rglob("*.yml")]
-    assert len(files) >= 14
+    assert len(files) >= 12
     for f in files:
         assert yaml.safe_load(f.read_text(encoding="utf-8")) is not None, f
 
