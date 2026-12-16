@@ -30,6 +30,8 @@
 
 > Loki는 로그 소스로 흐름도에 포함되며, 이 저장소에서는 로그형 이벤트(SSH 실패, Falco)를 시뮬레이터가 대신 생성합니다.
 
+> 🌐 **배포**: Vercel `self-healing-ops` (Vercel Authentication 보호 중 — 로그인한 계정으로 접근) · 📚 단계별 문서: [`docs/`](docs)
+
 ## 🗺️ 한눈에 보기
 
 ![흐름](docs/assets/architecture.svg)
@@ -66,7 +68,7 @@
 cd engine
 pip install -e ".[dev]"
 python -m selfheal run --out ../dashboard/public/data/simulation.json --md ../docs/simulation-report.md
-python -m pytest --cov=selfheal            # 40개 테스트, 커버리지 99%
+python -m pytest --cov=selfheal            # 51개 테스트, 커버리지 96%
 
 # 2) 대시보드
 cd ../dashboard
