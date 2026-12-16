@@ -1,0 +1,26 @@
+groups:
+  - name: self-healing
+    rules:
+      - alert: DiskWillFillIn4h
+        expr: predict_linear(node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"}[30m], 4 * 3600) < 0
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "{{ $labels.instance }} 디스크가 4시간 내 고갈 예측"}
+      - alert: ServiceDown
+        expr: up{job="node"} == 0
+        for: 2m
+        labels: {severity: critical}
+      - alert: LinkFlapping
+        expr: changes(node_network_carrier[5m]) >= 3
+        labels: {severity: warning}
+      - alert: LatencyDegrading
+        expr: predict_linear(probe_duration_seconds[20m], 3600) > 0.08 and probe_duration_seconds > 2 * avg_over_time(probe_duration_seconds[6h])
+        for: 3m
+        labels: {severity: warning}
+      - alert: PodOOMKilled
+        expr: kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} == 1
+        labels: {severity: critical}
+      - alert: PodCrashLooping
+        expr: kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff"} == 1
+        for: 2m
+        labels: {severity: critical}

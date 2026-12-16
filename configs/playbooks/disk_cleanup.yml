@@ -1,0 +1,11 @@
+---
+- name: Free disk space (logrotate, journal vacuum, tmp purge)
+  hosts: "{{ target.split(':')[0] }}"
+  become: true
+  tasks:
+    - name: Vacuum journald to 500M
+      ansible.builtin.command: journalctl --vacuum-size=500M
+    - name: Force logrotate
+      ansible.builtin.command: logrotate -f /etc/logrotate.conf
+    - name: Purge old tmp files
+      ansible.builtin.command: find /var/tmp -type f -mtime +7 -delete

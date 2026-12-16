@@ -1,0 +1,6 @@
+- rule: Terminal shell in container
+  desc: A shell was spawned with an attached terminal inside a container
+  condition: spawned_process and container and shell_procs and proc.tty != 0
+  output: "Shell in container (user=%user.name container=%container.name cmd=%proc.cmdline)"
+  priority: CRITICAL
+  tags: [container, shell, mitre_execution]

@@ -1,0 +1,8 @@
+---
+- name: Isolate a suspicious pod with a deny-all NetworkPolicy label
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - ansible.builtin.command: >
+        kubectl -n {{ target.split('/')[0] }} label pod {{ target.split('/')[1] }}
+        quarantine=true --overwrite

@@ -1,0 +1,6 @@
+---
+- name: Scale out the anomalous deployment
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - ansible.builtin.command: "kubectl scale deployment/{{ target }} --replicas=4"

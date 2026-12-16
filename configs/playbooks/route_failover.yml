@@ -1,0 +1,8 @@
+---
+- name: Shift traffic to backup path (FRRouting OSPF cost)
+  hosts: wan_routers
+  gather_facts: false
+  tasks:
+    - ansible.builtin.command: >
+        vtysh -c 'configure terminal' -c 'interface eth0'
+        -c 'ip ospf cost 1000' -c 'end' -c 'write memory'

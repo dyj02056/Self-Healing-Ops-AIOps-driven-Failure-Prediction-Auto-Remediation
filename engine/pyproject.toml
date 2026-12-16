@@ -1,0 +1,13 @@
+[project]
+name = "selfheal"
+version = "0.1.0"
+description = "Self-Healing Ops: AIOps failure prediction & auto-remediation engine"
+requires-python = ">=3.11"
+dependencies = ["numpy", "scikit-learn", "PyYAML"]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-cov"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

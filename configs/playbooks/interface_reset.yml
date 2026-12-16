@@ -1,0 +1,12 @@
+---
+- name: Bounce a flapping interface
+  hosts: "{{ target.split(':')[0] }}"
+  gather_facts: false
+  tasks:
+    - cisco.ios.ios_config:
+        parents: "interface {{ target.split(':')[1] }}"
+        lines: [shutdown]
+    - ansible.builtin.pause: {seconds: 5}
+    - cisco.ios.ios_config:
+        parents: "interface {{ target.split(':')[1] }}"
+        lines: [no shutdown]

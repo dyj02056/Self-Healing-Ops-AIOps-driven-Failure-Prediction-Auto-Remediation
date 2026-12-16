@@ -1,0 +1,81 @@
+---
+# Event-Driven Ansible rulebook: Alertmanager webhook -> playbook.
+# The Python engine (engine/selfheal/rulebook.py) reads THIS file, so it is the single source of truth.
+- name: Self-Healing Ops
+  hosts: all
+  sources:
+    - ansible.eda.alertmanager:
+        host: 0.0.0.0
+        port: 5000
+  rules:
+    - name: 디스크 고갈 예측 -> 정리
+      condition: event.payload.alerts[0].labels.alertname == "DiskWillFillIn4h"
+      action:
+        run_playbook:
+          name: playbooks/disk_cleanup.yml
+          extra_vars:
+            target: "{{ event.payload.alerts[0].labels.instance }}"
+
+    - name: 서비스 다운 -> 재시작
+      condition: event.payload.alerts[0].labels.alertname == "ServiceDown"
+      action:
+        run_playbook:
+          name: playbooks/service_restart.yml
+          extra_vars:
+            target: "{{ event.payload.alerts[0].labels.instance }}"
+
+    - name: 링크 플랩 -> 인터페이스 재설정
+      condition: event.payload.alerts[0].labels.alertname == "LinkFlapping"
+      action:
+        run_playbook:
+          name: playbooks/interface_reset.yml
+          extra_vars:
+            target: "{{ event.payload.alerts[0].labels.instance }}"
+
+    - name: 지연 증가 -> 경로 전환
+      condition: event.payload.alerts[0].labels.alertname == "LatencyDegrading"
+      action:
+        run_playbook:
+          name: playbooks/route_failover.yml
+          extra_vars:
+            target: "{{ event.payload.alerts[0].labels.instance }}"
+
+    - name: OOMKilled -> 롤백
+      condition: event.payload.alerts[0].labels.alertname == "PodOOMKilled"
+      action:
+        run_playbook:
+          name: playbooks/k8s_rollback.yml
+          extra_vars:
+            target: "{{ event.payload.alerts[0].labels.instance }}"
+
+    - name: CrashLoopBackOff -> 롤백
+      condition: event.payload.alerts[0].labels.alertname == "PodCrashLooping"
+      action:
+        run_playbook:
+          name: playbooks/k8s_rollback.yml
+          extra_vars:
+            target: "{{ event.payload.alerts[0].labels.instance }}"
+
+    - name: SSH 무차별 대입 -> IP 차단
+      condition: event.payload.alerts[0].labels.alertname == "SSHBruteForce"
+      action:
+        run_playbook:
+          name: playbooks/block_ip.yml
+          extra_vars:
+            src_ip: "{{ event.payload.alerts[0].labels.src_ip }}"
+
+    - name: 컨테이너 이상 -> 격리
+      condition: event.payload.alerts[0].labels.alertname == "FalcoContainerAnomaly"
+      action:
+        run_playbook:
+          name: playbooks/isolate_pod.yml
+          extra_vars:
+            target: "{{ event.payload.alerts[0].labels.instance }}"
+
+    - name: 이상 탐지 -> 스케일 아웃
+      condition: event.payload.alerts[0].labels.alertname == "AnomalyDetected"
+      action:
+        run_playbook:
+          name: playbooks/scale_out.yml
+          extra_vars:
+            target: "{{ event.payload.alerts[0].labels.instance }}"

@@ -1,0 +1,10 @@
+route:
+  receiver: eda-webhook
+  group_by: [alertname, instance]
+  group_wait: 10s
+  repeat_interval: 30m
+receivers:
+  - name: eda-webhook
+    webhook_configs:
+      - url: http://eda:5000/endpoint
+        send_resolved: true

@@ -1,0 +1,8 @@
+---
+- name: Block an attacking IP with nftables (never private/allowlisted ranges)
+  hosts: bastion
+  become: true
+  tasks:
+    - ansible.builtin.assert:
+        that: not (src_ip is ansible.utils.in_network('10.0.0.0/8') or src_ip is ansible.utils.in_network('192.168.0.0/16'))
+    - ansible.builtin.command: "nft add element inet filter blocklist { {{ src_ip }} timeout 1h }"

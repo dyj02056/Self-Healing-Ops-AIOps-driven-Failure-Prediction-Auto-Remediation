@@ -1,0 +1,13 @@
+---
+- name: Restart a down service
+  hosts: "{{ target.split(':')[0] }}"
+  become: true
+  tasks:
+    - ansible.builtin.systemd:
+        name: "{{ target.split(':')[1] }}"
+        state: restarted
+    - ansible.builtin.uri:
+        url: http://localhost/healthz
+        status_code: 200
+      retries: 5
+      delay: 3
