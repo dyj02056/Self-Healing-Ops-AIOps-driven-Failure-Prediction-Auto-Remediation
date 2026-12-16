@@ -85,7 +85,7 @@ npx playwright install chromium && npm run e2e   # E2E (사전 설치 Chromium�
 | `DATABASE_URL` | Neon 연결 문자열. 있으면 최신 run을 DB에서 읽고, 없거나 실패하면 정적 JSON 사용 |
 | `LLM_API_KEY` · `LLM_BASE_URL` · `LLM_MODEL` | OpenAI 호환 LLM. 기본 Groq(`https://api.groq.com/openai/v1`). 실패하면 규칙 기반 요약 |
 
-Neon에 적재: `pip install "psycopg[binary]"` 후 `DATABASE_URL=... python -c "from selfheal.pipeline import run_all; from selfheal.db import persist; print(persist(run_all()))"` (스키마는 `db/schema.sql`이 자동 생성됩니다).
+Neon에 적재(HTTPS 드라이버): `cd dashboard && DATABASE_URL=... node scripts/load-neon.mjs` (스키마 자동 생성). Python으로는 `pip install "psycopg[binary]"` 후 `selfheal.db.persist(run_all())`.
 
 ### 🧠 LLM 선택 가이드 (2026-12 조사)
 
