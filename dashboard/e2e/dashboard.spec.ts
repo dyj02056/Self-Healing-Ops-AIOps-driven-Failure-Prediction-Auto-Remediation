@@ -35,3 +35,9 @@ test("mobile viewport has no horizontal overflow", async ({ page }) => {
   const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(over).toBeLessThanOrEqual(1);
 });
+
+test("LLM re-analysis button shows a clear error when no key is configured", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("rca-btn").click();
+  await expect(page.getByRole("alert")).toContainText(/LLM_API_KEY|LLM 호출 실패/);
+});
