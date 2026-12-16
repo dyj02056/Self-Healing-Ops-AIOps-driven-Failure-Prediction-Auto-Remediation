@@ -15,7 +15,7 @@ test("selecting an incident updates chart, command and RCA", async ({ page }) =>
   const d = page.getByTestId("detail");
   await expect(d.getByRole("heading", { name: /SSH 무차별 대입/ })).toBeVisible();
   await expect(d.locator("pre").first()).toContainText("block_ip.yml");
-  await expect(d.locator("pre").nth(1)).toContainText("nft add element inet filter blocklist { 203.0.113.45 timeout 1h }");
+  await expect(d.locator("pre").nth(1)).toContainText("nft add element inet filter blocklist { 45.148.10.12 timeout 1h }");
   await expect(d.getByRole("img", { name: /차트/ })).toBeVisible();
   await expect(d.getByText("규칙 기반")).toBeVisible();
 });

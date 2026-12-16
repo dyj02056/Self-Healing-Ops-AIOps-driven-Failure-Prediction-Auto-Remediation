@@ -27,9 +27,11 @@ def rule_based(alert: Alert) -> dict:
 
 
 def _llm(alert: Alert, base_url: str, key: str, model: str, timeout: float = 15) -> dict:
+    if not base_url.lower().startswith("https://"):
+        raise ValueError("LLM_BASE_URL must use https")
     prompt = (f"장애 알림을 보고 원인 분석 초안을 JSON으로만 답하세요. 키: cause(한 줄), summary(2문장), next_steps(문자열 3개 배열).\n"
               f"alertname={alert.alertname} severity={alert.severity} domain={alert.domain} instance={alert.instance}\n"
-              f"summary={alert.summary} value={alert.value}")
+              f"summary={alert.summary[:200]} value={alert.value}")
     body = json.dumps({"model": model, "temperature": 0.2, "response_format": {"type": "json_object"},
                        "messages": [{"role": "system", "content": "당신은 SRE입니다. 한국어로 간결하게 답합니다."},
                                     {"role": "user", "content": prompt}]}).encode()

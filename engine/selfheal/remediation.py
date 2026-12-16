@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import ipaddress
+import json
+import re
+import shlex
 from dataclasses import dataclass, asdict
 from pathlib import Path
 from typing import Protocol
@@ -20,7 +23,13 @@ PRIMITIVES = {
     "playbooks/isolate_pod.yml": "kubectl -n <ns> label pod <pod> quarantine=true --overwrite",
     "playbooks/scale_out.yml": "kubectl scale deployment/<target> --replicas=4",
 }
-PROTECTED_NETS = [ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8")]
+SAFE_VALUE = re.compile(r"^[A-Za-z0-9_.:/-]+$")  # labels flow into playbook vars: no spaces, quotes or globs
+
+
+def is_protected_ip(addr) -> bool:
+    addr = getattr(addr, "ipv4_mapped", None) or addr  # ::ffff:10.0.0.1 must be treated as 10.0.0.1
+    return (addr.is_private or addr.is_loopback or addr.is_link_local or addr.is_multicast
+            or addr.is_unspecified or addr.is_reserved)
 
 
 @dataclass
@@ -53,24 +62,31 @@ class Guard:
     """allowlist (playbook must exist in configs/), cooldown per (alert, instance), hourly cap, protected IPs."""
 
     def __init__(self, cooldown_min: int = 15, max_per_hour: int = 3, config_dir: Path = CONFIG_DIR):
-        self.cooldown, self.cap, self.dir = cooldown_min, max_per_hour, config_dir
+        self.cooldown, self.cap, self.dir = min(cooldown_min, 60), max_per_hour, config_dir  # history window is 60 min
         self.history: list[tuple[str, str, int]] = []
 
     def check(self, rule: Rule, alert: Alert, t: int, vars_: dict) -> str | None:
         if not (self.dir / rule.playbook).is_file():
             return f"allowlist 위반: {rule.playbook} 없음"
+        if rule.playbook.endswith("block_ip.yml") and not vars_.get("src_ip"):
+            return "src_ip 없음"
+        for k, v in vars_.items():
+            if not SAFE_VALUE.match(str(v)):
+                return f"허용되지 않는 문자가 포함된 값: {k}"
         ip = vars_.get("src_ip")
         if ip:
             try:
                 addr = ipaddress.ip_address(ip)
             except ValueError:
                 return f"잘못된 IP: {ip}"
-            if any(addr in n for n in PROTECTED_NETS):
+            if is_protected_ip(addr):
                 return f"보호 대역 IP 차단 금지: {ip}"
         key = (alert.alertname, alert.instance)
         recent = [h for h in self.history if h[2] > t - 60 and h[1] == alert.instance]
         if any((h[0], h[1]) == key and h[2] > t - self.cooldown for h in recent):
             return "쿨다운 중"
+        if len([h for h in self.history if h[2] > t - 60]) >= self.cap * 3:
+            return "전체 시간당 상한 초과"
         if len(recent) >= self.cap:
             return f"인스턴스당 시간당 최대 {self.cap}회 초과"
         return None
@@ -94,8 +110,8 @@ def _primitive(rule: Rule, vars_: dict) -> str:
 def remediate(rule: Rule, alert: Alert, t: int, guard: Guard, executor: Executor) -> ActionResult:
     vars_ = rule.render_vars(alert)
     reason = guard.check(rule, alert, t, vars_)
-    extra = " ".join(f"-e {k}={v}" for k, v in vars_.items())
-    cmd = f"ansible-playbook {rule.playbook} {extra}".strip()
+    argv = ["ansible-playbook", rule.playbook] + (["-e", json.dumps(vars_, ensure_ascii=False)] if vars_ else [])
+    cmd = shlex.join(argv)  # argv-safe; a real executor must use this list, never a shell string
     prim = _primitive(rule, vars_)
     if reason:
         return ActionResult("skipped", rule.playbook, cmd, prim, reason, t)

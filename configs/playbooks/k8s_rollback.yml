@@ -3,7 +3,10 @@
   hosts: localhost
   gather_facts: false
   tasks:
-    - ansible.builtin.command: "argocd app rollback {{ target.split('/')[1] }} --prune"
+    - ansible.builtin.assert:
+        that: target is match('^[a-z0-9-]+/[a-z0-9-]+$')
+    - ansible.builtin.command:
+        argv: [argocd, app, rollback, "{{ target.split('/')[1].rsplit('-', 1)[0] }}", --prune]
     - ansible.builtin.uri:
         url: "{{ slack_webhook | default('http://localhost:9/notify') }}"
         method: POST

@@ -29,18 +29,18 @@ def test_unsupported_condition_rejected(tmp_path):
 
 
 def test_match_and_render_vars():
-    a = mk("SSHBruteForce", "bastion-01", src_ip="203.0.113.45")
+    a = mk("SSHBruteForce", "bastion-01", src_ip="45.148.10.12")
     r = match(RULES, a)
-    assert r.playbook.endswith("block_ip.yml") and r.render_vars(a) == {"src_ip": "203.0.113.45"}
+    assert r.playbook.endswith("block_ip.yml") and r.render_vars(a) == {"src_ip": "45.148.10.12"}
     assert match(RULES, mk("Nope")) is None
 
 
 def test_dry_run_records_command_and_primitive():
     ex = DryRunExecutor()
-    a = mk("SSHBruteForce", "bastion-01", src_ip="203.0.113.45")
+    a = mk("SSHBruteForce", "bastion-01", src_ip="45.148.10.12")
     res = remediate(match(RULES, a), a, 101, Guard(), ex)
     assert res.status == "executed" and ex.log == [res.command]
-    assert "nft add element inet filter blocklist { 203.0.113.45 timeout 1h }" == res.primitive
+    assert "nft add element inet filter blocklist { 45.148.10.12 timeout 1h }" == res.primitive
 
 
 def test_primitives_for_k8s_and_services():
@@ -78,3 +78,34 @@ def test_guard_blocks_playbook_outside_allowlist(tmp_path):
 def test_alertmanager_payload_shape():
     p = to_alertmanager_payload(mk("ServiceDown"))
     assert p["version"] == "4" and p["alerts"][0]["labels"]["alertname"] == "ServiceDown" and p["status"] == "firing"
+
+
+@pytest.mark.parametrize("ip", ["::ffff:10.0.0.1", "169.254.1.1", "0.0.0.0", "224.0.0.1", "::1", "fe80::1", "172.20.0.5"])
+def test_guard_blocks_more_protected_ranges(ip):
+    a = mk("SSHBruteForce", "bastion-01", src_ip=ip)
+    assert remediate(match(RULES, a), a, 5, Guard(), DryRunExecutor()).status == "skipped"
+
+
+def test_guard_rejects_unsafe_label_values_and_missing_ip():
+    bad = mk("DiskWillFillIn4h", "*:x --flag")
+    assert "허용되지 않는" in remediate(match(RULES, bad), bad, 5, Guard(), DryRunExecutor()).reason
+    ssh = mk("SSHBruteForce", "bastion-01")
+    assert remediate(match(RULES, ssh), ssh, 5, Guard(), DryRunExecutor()).reason == "src_ip 없음"
+    inj = mk("SSHBruteForce", "bastion-01", src_ip="1.2.3.4 } drop")
+    assert remediate(match(RULES, inj), inj, 5, Guard(), DryRunExecutor()).status == "skipped"
+
+
+def test_command_is_argv_safe_json_vars():
+    a = mk()
+    res = remediate(match(RULES, a), a, 5, Guard(), DryRunExecutor())
+    assert res.command.startswith("ansible-playbook playbooks/disk_cleanup.yml -e ") and "target" in res.command
+
+
+def test_cooldown_capped_and_global_cap():
+    assert Guard(cooldown_min=500).cooldown == 60
+    g, ex = Guard(max_per_hour=1), DryRunExecutor()
+    for n in range(3):
+        a = mk(inst=f"h{n}:/v")
+        assert remediate(match(RULES, a), a, 10 + n, g, ex).status == "executed"
+    a = mk(inst="h9:/v")
+    assert "전체" in remediate(match(RULES, a), a, 20, g, ex).reason

@@ -6,6 +6,7 @@ export interface Incident {
   id: string; domain: Domain; title: string; instance: string; fault_t: number; fail_t: number | null; step: number;
   series: Record<string, number[]>; series_after?: Record<string, number[]>;
   detected: boolean; resolved: boolean;
+  alertmanager_payload?: unknown;
   alert?: { alertname: string; severity: string; summary: string; t: number };
   rule?: string | null; action?: Action | null; detect_t?: number; recovered_t?: number | null;
   lead_time_min?: number | null; predictive?: boolean; mttr_auto_min?: number | null; mttr_manual_min?: number;

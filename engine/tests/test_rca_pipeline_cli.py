@@ -71,3 +71,10 @@ def test_db_persist_noop_without_dsn(monkeypatch):
     from selfheal.db import persist
     monkeypatch.delenv("DATABASE_URL", raising=False)
     assert persist({}) is None
+
+
+def test_llm_rejects_non_https():
+    import pytest
+    with pytest.raises(ValueError):
+        rca._llm(A, "http://evil.example/v1", "k", "m")
+    assert rca.analyze(A, env={"LLM_API_KEY": "k", "LLM_BASE_URL": "file:///etc/passwd"})["source"] == "rule-based"

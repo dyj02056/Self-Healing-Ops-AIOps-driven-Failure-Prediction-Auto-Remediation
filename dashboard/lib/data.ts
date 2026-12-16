@@ -22,8 +22,8 @@ export async function loadReport(env: Record<string, string | undefined> = proce
       const sql = neon(env.DATABASE_URL);
       const rows = (await sql`SELECT report FROM runs ORDER BY id DESC LIMIT 1`) as { report: unknown }[];
       if (rows[0] && isReport(rows[0].report)) return { report: rows[0].report, source: "neon" };
-    } catch {
-      /* fall through to static data */
+    } catch (e) {
+      console.error("neon load failed, using static data:", e instanceof Error ? e.name : "error"); // never log the DSN
     }
   }
   return { report: await loadStatic(), source: "static" };

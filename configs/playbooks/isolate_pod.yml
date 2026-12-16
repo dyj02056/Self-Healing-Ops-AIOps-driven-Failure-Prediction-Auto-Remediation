@@ -1,8 +1,9 @@
 ---
-- name: Isolate a suspicious pod with a deny-all NetworkPolicy label
+- name: Isolate a suspicious pod with a quarantine label (deny-all NetworkPolicy selects it)
   hosts: localhost
   gather_facts: false
   tasks:
-    - ansible.builtin.command: >
-        kubectl -n {{ target.split('/')[0] }} label pod {{ target.split('/')[1] }}
-        quarantine=true --overwrite
+    - ansible.builtin.assert:
+        that: target is match('^[a-z0-9-]+/[a-z0-9-]+$')
+    - ansible.builtin.command:
+        argv: [kubectl, -n, "{{ target.split('/')[0] }}", label, pod, "{{ target.split('/')[1] }}", quarantine=true, --overwrite]

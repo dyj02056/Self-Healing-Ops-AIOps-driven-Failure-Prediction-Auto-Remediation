@@ -65,7 +65,7 @@ def latency(rng) -> Scenario:
     lat = np.clip(lat, 1, None)
     fail = int(np.argmax(lat >= 80))
     lat = np.minimum(lat, 200)
-    return Scenario("network_latency", "network", "지연 증가", "wan-r1->dc-r2",
+    return Scenario("network_latency", "network", "지연 증가", "wan-r1:eth0",
                     {"latency_ms": lat.round(2).tolist()}, fail, 250, 2)
 
 
@@ -95,7 +95,7 @@ def ssh(rng) -> Scenario:
     fails[220:] = 40 + rng.integers(-5, 6, N - 220)
     return Scenario("security_ssh_bruteforce", "security", "SSH 무차별 대입", "bastion-01",
                     {"ssh_failed_per_min": fails.tolist()}, None, 220, 1,
-                    meta={"src_ip": "203.0.113.45"})
+                    meta={"src_ip": "45.148.10.12"})
 
 
 def falco(rng) -> Scenario:

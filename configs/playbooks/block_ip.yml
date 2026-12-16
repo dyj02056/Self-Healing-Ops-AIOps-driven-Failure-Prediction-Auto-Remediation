@@ -1,8 +1,13 @@
 ---
-- name: Block an attacking IP with nftables (never private/allowlisted ranges)
+- name: Block an attacking IP with nftables (public addresses only)
   hosts: bastion
   become: true
   tasks:
-    - ansible.builtin.assert:
-        that: not (src_ip is ansible.utils.in_network('10.0.0.0/8') or src_ip is ansible.utils.in_network('192.168.0.0/16'))
-    - ansible.builtin.command: "nft add element inet filter blocklist { {{ src_ip }} timeout 1h }"
+    - name: Only valid, public IPs; never private/loopback/link-local/multicast
+      ansible.builtin.assert:
+        that:
+          - src_ip is match('^[0-9a-fA-F:.]+$')
+          - src_ip | ansible.utils.ipaddr('public') | bool
+          - src_ip not in (admin_ips | default([]))   # operator/bastion/Prometheus/Alertmanager hosts
+    - ansible.builtin.command:
+        argv: [nft, add, element, inet, filter, blocklist, "{", "{{ src_ip }}", timeout, 1h, "}"]

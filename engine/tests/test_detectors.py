@@ -42,7 +42,7 @@ def test_k8s_and_security_alerts():
     assert first_alert(SC["k8s_oomkilled"]).alertname == "PodOOMKilled"
     assert first_alert(SC["k8s_crashloop"]).alertname == "PodCrashLooping"
     a = first_alert(SC["security_ssh_bruteforce"])
-    assert a.labels["src_ip"] == "203.0.113.45" and a.t == 220
+    assert a.labels["src_ip"] == "45.148.10.12" and a.t == 220
     assert first_alert(SC["security_container_anomaly"]).alertname == "FalcoContainerAnomaly"
 
 

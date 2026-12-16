@@ -1,6 +1,13 @@
 ---
+- name: Validate input
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Validate target (reject host patterns / extra args)
+      ansible.builtin.assert:
+        that: target is match('^[a-z0-9][a-z0-9.-]*(:[A-Za-z0-9_./-]+)?$')
 - name: Bounce a flapping interface
-  hosts: "{{ target.split(':')[0] }}"
+  hosts: "{{ target.split(':')[0] }}"  # validated above; must exist in inventory
   gather_facts: false
   tasks:
     - cisco.ios.ios_config:

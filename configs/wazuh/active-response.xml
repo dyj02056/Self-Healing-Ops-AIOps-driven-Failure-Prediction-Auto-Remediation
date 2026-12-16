@@ -10,3 +10,10 @@
   <rules_id>5712</rules_id>
   <timeout>3600</timeout>
 </active-response>
+
+<!-- ossec.conf <global>: never block admin/monitoring hosts -->
+<global>
+  <white_list>10.0.0.0/8</white_list>
+  <white_list>192.168.0.0/16</white_list>
+  <white_list>127.0.0.1</white_list>
+</global>
