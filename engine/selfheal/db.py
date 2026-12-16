@@ -15,8 +15,8 @@ def persist(report: dict, dsn: str | None = None) -> int | None:
     import psycopg  # imported lazily: optional dependency
     with psycopg.connect(dsn) as conn, conn.cursor() as cur:
         cur.execute(SCHEMA.read_text(encoding="utf-8"))
-        cur.execute("INSERT INTO runs(seed, mode, kpi) VALUES (%s,%s,%s) RETURNING id",
-                    (report["seed"], report["kpi"]["mode"], json.dumps(report["kpi"])))
+        cur.execute("INSERT INTO runs(seed, mode, kpi, report) VALUES (%s,%s,%s,%s) RETURNING id",
+                    (report["seed"], report["kpi"]["mode"], json.dumps(report["kpi"]), json.dumps(report)))
         run_id = cur.fetchone()[0]
         for i in report["incidents"]:
             a = i.get("alert") or {}

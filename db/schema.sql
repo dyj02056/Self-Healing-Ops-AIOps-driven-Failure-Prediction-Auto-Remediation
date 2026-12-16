@@ -4,7 +4,8 @@ CREATE TABLE IF NOT EXISTS runs (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
   seed        INT NOT NULL,
   mode        TEXT NOT NULL DEFAULT 'dry-run',
-  kpi         JSONB NOT NULL
+  kpi         JSONB NOT NULL,
+  report      JSONB NOT NULL  -- full report incl. series, read by the dashboard
 );
 CREATE TABLE IF NOT EXISTS incidents (
   id          BIGSERIAL PRIMARY KEY,
